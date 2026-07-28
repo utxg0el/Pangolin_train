@@ -1,7 +1,7 @@
 import sys
 from model import *
 from torch import randperm
-from torch._utils import _accumulate
+from itertools import accumulate as _accumulate
 #from utils_torch import progress_bar
 from train_multiple import crossent, train, test
 

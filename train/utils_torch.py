@@ -43,8 +43,8 @@ def init_params(net):
                 init.constant(m.bias, 0)
 
 
-_, term_width = os.popen('stty size', 'r').read().split()
-term_width = int(term_width)
+_term_size = os.popen('stty size', 'r').read().split()
+term_width = int(_term_size[1]) if len(_term_size) == 2 else 80
 
 TOTAL_BAR_LENGTH = 50.
 last_time = time.time()
