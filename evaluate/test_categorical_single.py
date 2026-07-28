@@ -20,6 +20,7 @@ if spliceai:
     for i in range(1,6):
         SpliceAI.append(load_model('../SpliceAI/spliceai/models/spliceai' + str(i) + '.h5'))
 else:
+    N_IN = int(sys.argv[5]) if len(sys.argv) > 5 else 12
     prefix = sys.argv[3]
     weights = [prefix+'/'+f for f in sys.argv[4].split(',')]
     #weights = ["final.1.%s.3"%tissue,"final.2.%s.3"%tissue,"final.3.%s.3"%tissue,"final.4.%s.3"%tissue,"final.5.%s.3"%tissue]
@@ -27,13 +28,13 @@ else:
 
     models = []
     for i in range(0,len(weights)):
-        model = Pangolin(L, W, AR)
+        model = Pangolin(L, W, AR, N_IN)
         model.cuda()
         model.load_state_dict(torch.load(weights[i]), strict=True)
         model.eval()
         models.append(model)
 
-ds = H5Dataset(sys.argv[2])
+ds = H5Dataset(sys.argv[2], N_IN)
 dl = data.DataLoader(ds, batch_size=1)
 
 spliceai_outputs = np.empty([len(dl),3,5000], dtype=np.float16)

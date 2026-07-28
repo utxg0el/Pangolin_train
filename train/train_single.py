@@ -12,6 +12,7 @@ N_CORES = 6
 BATCH_SIZE = 12
 model_num = int(sys.argv[1])
 TISSUE = int(sys.argv[3])
+N_IN = int(sys.argv[5]) if len(sys.argv) > 5 else 12
 torch.backends.cudnn.benchmark = True
 
 def random_split(dataset, lengths):
@@ -19,7 +20,7 @@ def random_split(dataset, lengths):
     for offset, length in zip(_accumulate(lengths), lengths):
         return indices[offset - length:offset]
 
-ds = H5Dataset(sys.argv[4])
+ds = H5Dataset(sys.argv[4], N_IN)
 val = round(0.1*len(ds))
 train = len(ds)-val
 train_ds, val_ds = data.random_split(ds, (train,val))
@@ -27,7 +28,7 @@ train_ds, val_ds = data.random_split(ds, (train,val))
 train_dl = data.DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=N_CORES, pin_memory=True)
 val_dl = data.DataLoader(val_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=N_CORES, pin_memory=True)
 
-model = Pangolin(L, W, AR)
+model = Pangolin(L, W, AR, N_IN)
 if torch.cuda.device_count() > 1:
     print("Using %s gpus" % torch.cuda.device_count())
     model = nn.DataParallel(model)

@@ -19,17 +19,18 @@ if spliceai:
     for i in range(1,6):
         SpliceAI.append(load_model('../SpliceAI/spliceai/models/spliceai' + str(i) + '.h5'))
 else:
+    N_IN = int(sys.argv[3]) if len(sys.argv) > 3 else 12
     weights = [sys.argv[1]]
 
     models = []
     for i in range(0,len(weights)):
-        model = Pangolin(L, W, AR)
+        model = Pangolin(L, W, AR, N_IN)
         model.cuda()
         model.load_state_dict(torch.load(weights[i]), strict=True)
         model.eval()
         models.append(model)
 
-ds = H5Dataset(sys.argv[2])
+ds = H5Dataset(sys.argv[2], N_IN)
 dl = data.DataLoader(ds, batch_size=1)
 
 spliceai_outputs = np.empty([len(dl),3,5000], dtype=np.float16)

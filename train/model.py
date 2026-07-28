@@ -15,18 +15,19 @@ AR = np.asarray([1, 1, 1, 1, 4, 4, 4, 4,
 
 
 class H5Dataset(data.Dataset):
-    def __init__(self, file_path):
+    def __init__(self, file_path, n_in=12):
         super(H5Dataset, self).__init__()
         self.fp = file_path
         self.data = h5py.File(file_path, 'r', libver='latest')
         self.ctr = 0
+        self.n_in = n_in
 
     def __getitem__(self, idx):
         self.ctr += 1
         if self.ctr % 100000 == 0: # workaround to avoid memory issues
             self.data.close()
             self.data = h5py.File(self.fp, 'r', libver='latest')
-        X = torch.Tensor(self.data['X' + str(idx)][:].T)
+        X = torch.Tensor(self.data['X' + str(idx)][:][:, :self.n_in].T)
         Y = torch.Tensor(self.data['Y' + str(idx)][:].T)
         return (X, Y)
 
@@ -61,10 +62,10 @@ class ResBlock(nn.Module):
 
 
 class Pangolin(nn.Module):
-    def __init__(self, L, W, AR):
+    def __init__(self, L, W, AR, n_in=4):
         super(Pangolin, self).__init__()
         self.n_chans = L
-        self.conv1 = nn.Conv1d(4, L, 1)  # in_channels, out_channels, kernel_size
+        self.conv1 = nn.Conv1d(n_in, L, 1)  # in_channels, out_channels, kernel_size
         self.skip = nn.Conv1d(L, L, 1)
         self.resblocks, self.convs = nn.ModuleList(), nn.ModuleList()
         for i in range(len(W)):
