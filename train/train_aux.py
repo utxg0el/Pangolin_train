@@ -9,6 +9,8 @@ N_CORES = 6
 BATCH_SIZE = 12
 model_num = int(sys.argv[1])
 AUX_W = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
+SPLICE_W = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
+INIT = sys.argv[5] if len(sys.argv) > 5 else None
 N_AUX = 8
 torch.backends.cudnn.benchmark = True
 
@@ -20,9 +22,12 @@ train_ds, val_ds = data.random_split(ds, (train, val))
 train_dl = data.DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=N_CORES, pin_memory=True)
 val_dl = data.DataLoader(val_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=N_CORES, pin_memory=True)
 
-print("dataset loaded", flush=True)
+print("dataset loaded | aux_w=%g splice_w=%g init=%s" % (AUX_W, SPLICE_W, INIT), flush=True)
 
 model = Pangolin(L, W, AR, 4, N_AUX)
+if INIT:
+    model.load_state_dict(torch.load(INIT, map_location='cpu'), strict=True)
+    print("warm-started from %s" % INIT, flush=True)
 model.cuda()
 
 def crossent(y_pred, y_true):
@@ -45,7 +50,7 @@ def step(inputs, targets):
     out, aux = model(seq)
     ls = splice_loss(out, targets)
     la = bce(aux.clamp(1e-6, 1-1e-6), struct.clamp(0, 1))
-    return ls + AUX_W * la, ls, la
+    return SPLICE_W * ls + AUX_W * la, ls, la
 
 def run(dl, train_mode):
     model.train() if train_mode else model.eval()
