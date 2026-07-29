@@ -11,6 +11,7 @@ model_num = int(sys.argv[1])
 AUX_W = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 SPLICE_W = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
 INIT = sys.argv[5] if len(sys.argv) > 5 else None
+DAMP = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0
 N_AUX = 8
 torch.backends.cudnn.benchmark = True
 
@@ -68,7 +69,16 @@ def run(dl, train_mode):
         progress_bar(i, len(dl), 'L %.5f  splice %.5f  aux %.5f' % (tot/(i+1), tot_s/(i+1), tot_a/(i+1)))
     return tot/(i+1), tot_s/(i+1), tot_a/(i+1)
 
-optimizer = torch.optim.AdamW(model.parameters(), lr=5e-4)
+def is_early(n):
+    if n.startswith("conv1") or n.startswith("skip"): return True
+    if n.startswith("resblocks"): return int(n.split(".")[1]) < 8
+    return False
+
+early = [p for n, p in model.named_parameters() if is_early(n)]
+late  = [p for n, p in model.named_parameters() if not is_early(n)]
+print("early (stem+res0-7): %d tensors lr x%g | late: %d tensors" % (len(early), DAMP, len(late)), flush=True)
+optimizer = torch.optim.AdamW([{"params": early, "lr": 5e-4 * DAMP},
+                               {"params": late,  "lr": 5e-4}], lr=5e-4)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(optimizer, 2, 2)
 iters = len(train_dl)
 flog = open("log.%s.txt" % model_num, 'w')
