@@ -62,9 +62,10 @@ class ResBlock(nn.Module):
 
 
 class Pangolin(nn.Module):
-    def __init__(self, L, W, AR, n_in=4):
+    def __init__(self, L, W, AR, n_in=4, n_aux=0):
         super(Pangolin, self).__init__()
         self.n_chans = L
+        self.n_aux = n_aux
         self.conv1 = nn.Conv1d(n_in, L, 1)  # in_channels, out_channels, kernel_size
         self.skip = nn.Conv1d(L, L, 1)
         self.resblocks, self.convs = nn.ModuleList(), nn.ModuleList()
@@ -80,6 +81,8 @@ class Pangolin(nn.Module):
         self.conv_last6 = nn.Conv1d(L, 1, 1)
         self.conv_last7 = nn.Conv1d(L, 2, 1)
         self.conv_last8 = nn.Conv1d(L, 1, 1)
+        if n_aux:
+            self.conv_aux = nn.Conv1d(L, n_aux, 1)
 
     def forward(self, x):
         conv = self.conv1(x)
@@ -101,6 +104,9 @@ class Pangolin(nn.Module):
         out6 = torch.sigmoid(self.conv_last6(skip))
         out7 = F.softmax(self.conv_last7(skip), dim=1)
         out8 = torch.sigmoid(self.conv_last8(skip))
-        return torch.cat([out1, out2, out3, out4, out5, out6, out7, out8], 1)
+        out = torch.cat([out1, out2, out3, out4, out5, out6, out7, out8], 1)
+        if self.n_aux:
+            return out, torch.sigmoid(self.conv_aux(skip))
+        return out
 
 
